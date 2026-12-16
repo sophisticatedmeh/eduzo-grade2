@@ -70,6 +70,8 @@ header .mini{border-color:#fff;box-shadow:none;background:transparent;color:#fff
 #hand{position:fixed;z-index:50;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;pointer-events:none;display:none;place-items:center;font-size:36px;
  background:conic-gradient(var(--red) calc(var(--p,0)*360deg),#ffffffcc 0);border:4px solid var(--ink)}
 #hand span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff}
+#hand.shut{border-color:var(--red)}#hand.shut span{background:#ffd84d;transform:scale(.85)}#hand span{transition:transform .12s}
+#camtag{position:fixed;z-index:41;right:16px;bottom:16px;width:152px;text-align:center;font:700 14px/1.6 'Comic Neue',sans-serif;background:var(--ink);color:#fff;display:none}#camtag.ok{background:#1f8f4e}
 #cv{position:fixed;z-index:40;right:12px;bottom:12px;width:160px;border:4px solid var(--ink);transform:scaleX(-1);display:none;background:#000}
 #toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(520px,92vw);background:var(--ink);color:#fff;padding:12px 18px;border:3px solid #fff;display:none}
 .shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -115,6 +117,7 @@ button.bk:hover,button.bk.hov{background:#fff7c2}
 <main id="app"></main>
 <div id="hand"><span>✋</span></div>
 <video id="cv" playsinline muted></video>
+<div id="camtag"></div>
 <div id="toast"></div>
 <div id="pop"></div>
 <script>
@@ -359,7 +362,7 @@ const sting=k=>{if(!muted)try{STING[k]&&STING[k]()}catch(e){}};
 /* ---------- pieces ---------- */
 const panel=(p,cls='',extra='')=>{const [bg,a,c,s,b]=p;return `<div class="panel ${cls}" style="background:${BG[bg]||BG.road}"><div class="cap">${c}</div>${s?`<div class="sfx">${s}</div>`:''}<div class="act">${art(a)}</div>${b?`<div class="bub">${b}</div>`:''}${extra}</div>`};
 const card=(k,label,pic,used)=>`<button class="card${used?' used':''}" data-pick="${k}" ${used?'disabled':''}><span class="vic">${art(pic)}</span><span class="vn">${label}</span></button>`;
-const hint='<p class="hint">Hold your hand on a card for 1 second, or click it.</p>';
+const hint='<p class="hint">Move your hand onto a card and close it to pick, or click it.</p>';
 const sc=()=>LV[S.L].sc[S.i];
 /* there is progress to go back to: past the very start, and the game not finished */
 const resumable=()=>!S.done&&(S.L>0||S.i>0||S.b>0);
@@ -369,7 +372,7 @@ const render=(h,keepVoice)=>{hush(keepVoice);app.innerHTML=h;window.scrollTo(0,0
 function title(){S.mode='title';
  render(`${panel(['title','👦🚲 ✈️ 🚢 👧','Help your friends pick the right ride!','','Get me there!'],'big')}
  <p class="lead center">Every trip is a little story. Pick one of three rides and see what happens. Some rides are right, some are close, and some are very, very silly.</p>
- <div class="how"><div><b>Listen</b>Hear the story of each trip.</div><div><b>Pick</b>Hold your hand on a ride for 1 second, or click it.</div><div><b>Watch</b>See the comic and learn: land, water or air?</div></div>
+ <div class="how"><div><b>Listen</b>Hear the story of each trip.</div><div><b>Pick</b>Move your hand onto a ride and close it to pick, or click it.</div><div><b>Watch</b>See the comic and learn: land, water or air?</div></div>
  <p class="center"><button class="btn" data-pick="play">${resumable()?'Keep playing':'Play'}</button></p>`);}
 
 function levelIntro(){S.mode='intro';const l=LV[S.L];
@@ -403,6 +406,8 @@ function showVerdict(){app.querySelectorAll('.strip .panel.hid').forEach(e=>e.cl
  const st=document.getElementById('stamp'),v=document.getElementById('ver');
  if(!v||!v.classList.contains('hid'))return;
  if(st){st.classList.remove('hid');st.classList.add('pop')}
+ /* bring the result and its button into view on short screens, so a hand cursor can reach it */
+ setTimeout(()=>(v.querySelector('.btn')||v).scrollIntoView({block:'nearest',behavior:'smooth'}),400);
  v.classList.remove('hid');v.classList.add('pop');sting(S.kind);
  if(S.trophy)T(showTrophy,700);}
 
@@ -492,34 +497,67 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if
  if(k.startsWith('g-'))return bonusPick(k.slice(2));
  if(S.mode==='scene'&&V[k])outcome(k);});
 
-/* ---------- hand control: webcam + hand tracking, hold 1 second to pick ---------- */
-const hand=document.getElementById('hand'),cv=document.getElementById('cv'),toast=document.getElementById('toast');
-let handOn=false,lm=null,stream=null,hx=0,hy=0,cur=null,t0=0;
+/* ---------- hand control: a hand cursor follows the palm; closing the hand picks what is under it ---------- */
+const hand=document.getElementById('hand'),handIco=hand.querySelector('span'),cv=document.getElementById('cv'),camtag=document.getElementById('camtag'),toast=document.getElementById('toast');
+let handOn=false,lm=null,stream=null,hx=innerWidth/2,hy=innerHeight/2,cur=null,shut=false,coolUntil=0,errShown=false;
 const note=(t,ms=5000)=>{toast.textContent=t;toast.style.display='block';clearTimeout(note.t);note.t=setTimeout(()=>toast.style.display='none',ms)};
+const clamp01=v=>Math.min(1,Math.max(0,v));
+const setHov=el=>{if(el===cur)return;cur&&cur.classList.remove('hov');cur=el;el&&el.classList.add('hov')};
+const camOff=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null;cv.style.display=camtag.style.display=hand.style.display='none';setHov(null)};
+/* how closed the hand is, from 0 (open) to 1 (fist). For each finger, compare how far its tip is from the wrist
+   with how far its knuckle is: about 1.9 times for a straight finger, about 1 for a curled one. */
+function fist(p){const ar=(cv.videoWidth||4)/(cv.videoHeight||3);
+ const d=(a,b)=>Math.hypot((a.x-b.x)*ar,a.y-b.y,(a.z-b.z)*ar);
+ let f=0;for(const [tip,knuckle] of [[8,5],[12,9],[16,13],[20,17]])f+=clamp01((1.65-d(p[tip],p[0])/d(p[knuckle],p[0]))/.55);
+ return f/4}
+/* one camera frame: p is the 21 hand points, or nothing when no hand is seen */
+function handFrame(p,now){
+ if(!p){hand.style.display='none';setHov(null);camtag.textContent='Show your hand';camtag.className='';return}
+ /* the palm centre: wrist and the four knuckles, which barely move when the hand closes */
+ let cx=0,cy=0;for(const i of [0,5,9,13,17]){cx+=p[i].x/5;cy+=p[i].y/5}
+ const x=clamp01(((1-cx)-.15)/.7)*innerWidth,y=clamp01((cy-.15)/.7)*innerHeight,f=fist(p);
+ /* while the hand is closing the cursor slows down, so closing does not drag it off the card */
+ const k=f>.25?.12:.45;hx+=(x-hx)*k;hy+=(y-hy)*k;
+ hand.style.display='grid';hand.style.transform=`translate(${hx}px,${hy}px)`;hand.style.setProperty('--p',f);
+ /* the hand near the bottom or top edge scrolls the page, so it can reach anything */
+ if(!shut){if(hy>innerHeight*.92)scrollBy(0,14);else if(hy<innerHeight*.08&&scrollY>0)scrollBy(0,-14)}
+ const el=document.elementFromPoint(hx,hy)?.closest('[data-pick]');
+ const target=el&&!el.disabled&&el.id!=='cam'?el:null;
+ if(!shut)setHov(target);
+ if(!shut&&f>=.7){shut=true;hand.classList.add('shut');handIco.textContent='✊';
+  if(cur&&now>=coolUntil){coolUntil=now+800;const t=cur;setHov(null);t.click()}}
+ else if(shut&&f<=.35){shut=false;hand.classList.remove('shut');handIco.textContent='✋'}
+ camtag.textContent=shut?'Hand closed':'Hand found';camtag.className='ok'}
 async function handToggle(){
  const btn=document.getElementById('cam');
- if(handOn){handOn=false;stream&&stream.getTracks().forEach(t=>t.stop());cv.style.display=hand.style.display='none';btn.classList.remove('on');btn.textContent='✋ Hand control';return}
+ if(handOn){handOn=false;camOff();btn.classList.remove('on');btn.textContent='✋ Hand control';return}
+ let step='camera';
  try{
   note('Starting the camera...');
   stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
-  cv.srcObject=stream;await cv.play();cv.style.display='block';
-  if(!lm){note('Loading hand tracking...',20000);
+  cv.srcObject=stream;await cv.play();cv.style.display=camtag.style.display='block';camtag.textContent='Loading...';camtag.className='';
+  step='tracking';
+  if(!lm){note('Loading hand tracking. This takes a few seconds the first time...',30000);
    const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
    const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-   lm=await m.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});}
-  handOn=true;btn.classList.add('on');btn.textContent='✋ Hand on';note('Show your hand. Hold it on a card for 1 second to pick it.');requestAnimationFrame(loop);
- }catch(e){stream&&stream.getTracks().forEach(t=>t.stop());cv.style.display='none';note('The camera is not available here. Click the cards with the mouse instead.',6000)}}
-let lastT=-1;
+   lm=await m.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'CPU'},
+    runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});}
+  handOn=true;errShown=false;btn.classList.add('on');btn.textContent='✋ Hand on';
+  note('Show your open hand to the camera. Move the hand cursor onto a card, then close your hand to pick it.',7000);requestAnimationFrame(loop);
+ }catch(e){console.error(e);camOff();const n=e&&e.name;
+  note(step==='tracking'?'Hand tracking could not load. Check the internet connection, or click the cards instead.'
+   :inArtifact?'The camera is blocked inside this preview. Open the game at sophisticatedmeh.github.io/eduzo-grade2 to use your hand.'
+   :n==='NotAllowedError'?'The camera is blocked. Allow it from the camera icon in the address bar, or click the cards instead.'
+   :n==='NotFoundError'?'No camera was found. Click the cards with the mouse instead.'
+   :n==='NotReadableError'?'Another app is using the camera. Close it and try again, or click the cards instead.'
+   :'The camera did not start. Click the cards with the mouse instead.',8000)}}
+let lastT=-1,lastStamp=0;
 function loop(now){if(!handOn)return;
- if(cv.currentTime!==lastT){lastT=cv.currentTime;let r=null;try{r=lm.detectForVideo(cv,now)}catch(e){}
-  const p=r&&r.landmarks&&r.landmarks[0]&&r.landmarks[0][9];
-  if(p){const x=Math.min(1,Math.max(0,((1-p.x)-.15)/.7))*innerWidth,y=Math.min(1,Math.max(0,(p.y-.15)/.7))*innerHeight;
-   hx+=(x-hx)*.45;hy+=(y-hy)*.45;hand.style.display='grid';hand.style.transform=`translate(${hx}px,${hy}px)`;
-   const el=document.elementFromPoint(hx,hy)?.closest('[data-pick]');
-   if(el!==cur){cur&&cur.classList.remove('hov');cur=el;t0=now;el&&el.classList.add('hov')}
-   const pr=el&&!el.disabled?Math.max(0,(now-t0)/1000):0;hand.style.setProperty('--p',Math.min(1,pr));
-   if(el&&!el.disabled&&pr>=1){el.classList.remove('hov');el.click();t0=now+1500}
-  }else{hand.style.display='none';cur&&cur.classList.remove('hov');cur=null}}
+ if(cv.readyState>=2&&cv.currentTime!==lastT){lastT=cv.currentTime;let r=null;
+  /* timestamps must always go up, or the tracker refuses the frame */
+  const stamp=Math.max(now,lastStamp+1);lastStamp=stamp;
+  try{r=lm.detectForVideo(cv,stamp)}catch(e){console.error(e);if(!errShown){errShown=true;note('Hand tracking hit a problem: '+(e.message||e)+'. Try reloading the page.',10000)}}
+  handFrame(r&&r.landmarks&&r.landmarks[0],now)}
  requestAnimationFrame(loop)}
 
 /* ---------- start, keeping progress across live updates ---------- */
