@@ -583,10 +583,12 @@ function tutStart(){tutEl.innerHTML=`<div class="tutbox"><span class="tag">✋ H
  tutEl.style.display='grid';tutShow(0)}
 function tutPicked(){if(tutStep<0||tutStep===3)return;const c=tutEl.querySelector('.card');c.classList.add('done');c.disabled=true;c.querySelector('.vn').textContent='Picked! ⭐';
  tutShow(3);sfx('TING');setTimeout(tutEnd,3500)}
+/* browsers keep the page silent until the first real click or key press; if the practice started before that, say its line again then */
+addEventListener('pointerdown',()=>{if(tutStep>=0)say(TUT[tutStep],true)},{once:true,capture:true});
 function tutEnd(){if(tutStep<0)return;tutStep=-1;tutEl.style.display='none';tutEl.innerHTML='';try{localStorage.setItem('gmt-handtut','1')}catch(e){}}
 async function handToggle(){
  const btn=document.getElementById('cam');
- if(handOn){handOn=false;camOff();btn.classList.remove('on');btn.textContent='✋ Hand control';return}
+ if(handOn){handOn=false;camOff();btn.classList.remove('on');btn.textContent='✋ Hand control';try{localStorage.setItem('gmt-hand','off')}catch(e){}return}
  let step='camera';
  try{
   note('Starting the camera...');
@@ -598,7 +600,7 @@ async function handToggle(){
    const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
    lm=await m.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'CPU'},
     runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4});}
-  handOn=true;errShown=false;btn.classList.add('on');btn.textContent='✋ Hand on';toast.style.display='none';
+  handOn=true;errShown=false;btn.classList.add('on');btn.textContent='✋ Hand on';try{localStorage.removeItem('gmt-hand')}catch(e){}toast.style.display='none';
   /* first time only: a short practice with the voice */
   let done=null;try{done=localStorage.getItem('gmt-handtut')}catch(e){}
   if(done)note('Move your hand onto a card, then close your hand to pick it.',6000);else tutStart();
@@ -621,7 +623,10 @@ function loop(now){if(!handOn)return;
 
 /* ---------- start, keeping progress across live updates ---------- */
 window.claude?.hot?.snapshot?.(()=>{const m=S.rp?S.rp.saved:S;return{L:m.L,i:m.i,b:m.b,done:!!S.done,got:S.got}});
-const start=d=>{if(d&&d.L!=null){S.L=Math.min(2,d.L|0);S.i=Math.min(4,d.i|0);S.b=Math.min(3,d.b|0);S.done=!!d.done;Object.assign(S.got,d.got||{})}setStars();title()};
+const start=d=>{if(d&&d.L!=null){S.L=Math.min(2,d.L|0);S.i=Math.min(4,d.i|0);S.b=Math.min(3,d.b|0);S.done=!!d.done;Object.assign(S.got,d.got||{})}setStars();title();
+ /* hand control starts by itself when the game opens, unless the player turned it off last time.
+    Not inside the claude.ai viewer, which blocks the camera. */
+ if(!handOn&&!inArtifact&&navigator.mediaDevices){let off=null;try{off=localStorage.getItem('gmt-hand')}catch(e){}if(off!=='off')handToggle()}};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
