@@ -272,9 +272,21 @@ const setStars=()=>document.getElementById('stars').textContent='⭐ '+total()+'
 /* ---------- voice ---------- */
 /* voice: Claude's voice in the artifact; the browser's own voice only when the file is opened directly */
 let muted=false,voice=null,tts=null,utt=[];
-/* browser fallback: prefer neural "Natural"/"Online" voices, then Google voices, Indian English first */
-const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),f=(re,lang)=>vs.find(v=>re.test(v.name)&&(!lang||lang.test(v.lang)));
- voice=f(/natural/i,/en-IN/i)||f(/natural/i)||f(/online/i,/en-IN/i)||f(/online/i)||f(/google/i,/en-IN/i)||f(/google/i)||vs.find(v=>/en-IN/i.test(v.lang))||vs[0]||null}catch(e){}};
+/* browser fallback (GitHub page): score every English voice and keep the most natural one.
+   Neural voices (Edge "Online (Natural)", Safari "Enhanced"/"Premium") beat Google's online voices,
+   which beat the old Windows desktop voices (David, Zira, George, Hazel...) that sound robotic.
+   Indian English wins a tie, then British, then American. */
+const ROBOTIC=/\b(david|zira|mark|george|hazel|susan|heera|ravi|catherine|james|linda|richard|sean)\b/i;
+const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandpa|grandma|eddy|flo|reed|rocko|sandy|shelley/i;
+const voiceScore=v=>{const n=v.name;let s=0;
+ if(/natural|neural/i.test(n))s+=100;else if(/online/i.test(n))s+=80;else if(/premium|enhanced/i.test(n))s+=70;
+ else if(/^google/i.test(n))s+=60;else if(/samantha|daniel|karen|moira|tessa|rishi|veena|serena|kate|oliver/i.test(n))s+=40;
+ if(ROBOTIC.test(n)&&!/natural|online/i.test(n))s-=30;if(NOVELTY.test(n))s-=200;
+ if(/en[-_]IN/i.test(v.lang))s+=12;else if(/en[-_]GB/i.test(v.lang))s+=6;else if(/en[-_]US/i.test(v.lang))s+=4;
+ if(/female|neerja|aria|jenny|sonia|libby|samantha|veena|serena|kate|karen/i.test(n))s+=2;
+ return s};
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;
+ const best=vs.reduce((a,b)=>voiceScore(b)>voiceScore(a)?b:a);if(best!==voice){voice=best;console.info('[voice] browser voice:',best.name,best.lang)}}catch(e){}};
 if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 /* tts: undefined = still loading, null = this view cannot speak, object = Claude voice ready.
    Inside the artifact (window.claude present) only the Claude voice is used: the browser's own voice sounds robotic,
@@ -292,7 +304,7 @@ const clean=t=>t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]
 const withTts=go=>{if(tts)return go(),true;if(tts===null)return false;
  let done=false;ttsP.then(()=>{if(!done&&tts){done=true;go()}});setTimeout(()=>{done=true},2000);return true};
 const browserSay=(t,flush)=>{if(!window.speechSynthesis)return;
- try{if(flush){speechSynthesis.cancel();utt=[]}
+ try{pickVoice();if(flush){speechSynthesis.cancel();utt=[]}
   const u=new SpeechSynthesisUtterance(t);u.rate=1;u.pitch=1;if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-IN';
   utt.push(u);setTimeout(()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}},flush?60:0)}catch(e){}};
 const say=(t,flush)=>{if(muted)return;t=clean(t);if(!t)return;
@@ -310,7 +322,7 @@ const narrate=(lines,onLine,fail)=>{if(muted)return false;
   tts.speak(lines.map((t,i)=>({text:clean(t)||'.',voice:'buttery',language:'en',id:String(i)})),{rate:1})
    .catch(e=>{if(e&&e.code!=='stopped'){voiceProblem(e.code);fail()}})});
  if(!window.speechSynthesis)return false;
- try{speechSynthesis.cancel();utt=lines.map((t,i)=>{const u=new SpeechSynthesisUtterance(clean(t));u.rate=1;u.pitch=1;if(voice){u.voice=voice;u.lang=voice.lang}
+ try{pickVoice();speechSynthesis.cancel();utt=lines.map((t,i)=>{const u=new SpeechSynthesisUtterance(clean(t));u.rate=1;u.pitch=1;if(voice){u.voice=voice;u.lang=voice.lang}
   u.onstart=()=>onLine(i);u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')fail()};return u});
   setTimeout(()=>utt.forEach(u=>speechSynthesis.speak(u)),60);return true}catch(e){return false}};
 
