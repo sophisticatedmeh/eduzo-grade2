@@ -514,7 +514,10 @@ const H={
   if(muted)hush()},
  book:()=>book(),
  rpdone:()=>{const r=S.rp;S.rp=null;Object.assign(S,r.saved);S.back=r.back;book(true);if(S.trophy)showTrophy()},
- back:()=>{hush();const b=S.back;if(!b)return title();app.innerHTML=b.html;S.mode=b.mode;app.querySelectorAll('.hid,.pop').forEach(e=>e.classList.remove('hid','pop'));S.back=null;if(S.trophy)showTrophy()},
+ back:()=>{hush();const b=S.back;if(!b)return title();
+  /* screens that show star counts are drawn again, so stars won in the star book show up */
+  if(b.mode==='end'||b.mode==='fin'||b.mode==='title'){S.back=null;({end:levelEnd,fin:finish,title})[b.mode]();if(S.trophy)showTrophy();return}
+  app.innerHTML=b.html;S.mode=b.mode;app.querySelectorAll('.hid,.pop').forEach(e=>e.classList.remove('hid','pop'));S.back=null;if(S.trophy)showTrophy()},
  closepop:()=>{pop.style.display='none';pop.innerHTML=''},
  cam:()=>handToggle()
 };
