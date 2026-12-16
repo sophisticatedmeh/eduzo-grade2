@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Me There</title>
+<meta name="claude:search" content="A comic-book style transport game for young children. Each trip tells a short story, and the player picks one of three rides: the right one, a sensible wrong one, or a silly one, then watches a three-panel comic of what happens. Teaches land, water and air transport and choosing a ride by distance and place, with hand-hold or mouse input.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#111;--yel:#ffd23f;--red:#ee4035;--blue:#1f7fd1;--land:#c8691c;--water:#1f7fd1;--air:#0a9a9a;--ok:#3bb273}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:18px/1.4 "Comic Neue","Comic Sans MS",system-ui,sans-serif;font-weight:700;overflow-x:clip;
+ background:radial-gradient(#00000022 1.6px,transparent 1.8px) 0 0/14px 14px,var(--yel)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px max(16px,3vw);background:var(--ink);color:#fff}
+h1{margin:0;font:400 clamp(30px,5vw,44px)/1 Bangers,Impact,sans-serif;letter-spacing:1.5px;color:var(--yel);text-shadow:3px 3px 0 var(--red)}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#stars{font:400 26px/1 Bangers,Impact,sans-serif;letter-spacing:1px;padding:6px 12px;background:var(--yel);color:var(--ink);border:3px solid #fff}
+main{max-width:1120px;margin:0 auto;padding:18px max(16px,3vw) 40px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+.mini{min-height:44px;padding:6px 14px;border:3px solid var(--ink);background:#fff;box-shadow:3px 3px 0 var(--ink);font-size:16px}
+header .mini{border-color:#fff;box-shadow:none;background:transparent;color:#fff}
+.mini.on{background:var(--ok);color:#fff}
+.btn{min-height:58px;padding:8px 28px;border:4px solid var(--ink);background:var(--red);color:#fff;box-shadow:5px 5px 0 var(--ink);font:400 28px/1 Bangers,Impact,sans-serif;letter-spacing:1.5px}
+.btn:hover,.card:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.tag{font:400 24px/1 Bangers,Impact,sans-serif;letter-spacing:1px;background:#fff;border:3px solid var(--ink);padding:6px 12px;box-shadow:3px 3px 0 var(--ink)}
+.panel{position:relative;border:5px solid var(--ink);box-shadow:7px 7px 0 var(--ink);overflow:hidden;min-height:230px;display:grid;place-items:center;padding:56px 14px 54px}
+.panel::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#00000018 1.1px,transparent 1.4px) 0 0/8px 8px}
+.big{min-height:clamp(260px,40vh,380px)}
+.act{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:6px;font:clamp(46px,8vw,84px)/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;filter:drop-shadow(3px 4px 0 #00000040)}
+.act svg,.vic svg{height:1em;width:auto;vertical-align:bottom}
+.duo{display:inline-flex;align-items:flex-end;gap:0}
+.cap{position:absolute;z-index:2;top:0;left:0;max-width:78%;background:var(--yel);border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);padding:6px 12px;font-size:17px;line-height:1.25}
+.bub{position:absolute;z-index:2;bottom:12px;right:12px;max-width:70%;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:6px 14px;font-size:17px}
+.bub::before{content:"";position:absolute;top:-14px;left:22px;border:8px solid transparent;border-bottom:8px solid var(--ink)}
+.sfx{position:absolute;z-index:2;top:44px;right:8px;padding:22px 32px;background:#fff200;font:400 clamp(22px,3vw,30px)/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:var(--red);-webkit-text-stroke:1px var(--ink);transform:rotate(-8deg);
+ clip-path:polygon(50% 0,60% 22%,84% 8%,78% 34%,100% 40%,80% 56%,96% 80%,70% 74%,62% 100%,48% 78%,30% 98%,28% 72%,2% 82%,18% 56%,0 36%,24% 32%,16% 6%,40% 20%)}
+.chip{position:absolute;z-index:2;bottom:12px;left:12px;background:var(--ink);color:#fff;padding:6px 14px;font-size:17px}
+.has-stamp .sfx{right:auto;left:6px;top:auto;bottom:56px}
+.stamp{position:absolute;z-index:3;top:50px;right:12px;font:400 34px/1 Bangers,Impact,sans-serif;letter-spacing:2px;background:#fff;border:5px solid;padding:4px 14px;transform:rotate(-10deg)}
+.land{color:var(--land)}.water{color:var(--water)}.air{color:var(--air)}
+.q{font:400 clamp(30px,4.5vw,44px)/1.05 Bangers,Impact,sans-serif;letter-spacing:1px;margin:26px 0 14px;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,22px)}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:170px;padding:16px 8px;background:#fff;border:5px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.vic{font:clamp(48px,8vw,78px)/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.vn{font:400 clamp(20px,3vw,28px)/1 Bangers,Impact,sans-serif;letter-spacing:1px;text-align:center}
+.card.used{filter:grayscale(1);opacity:.4;cursor:not-allowed;box-shadow:none;transform:none}
+.card.hov{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--ink);background:#fff7c2}
+.hint{text-align:center;margin:18px 0 0;font-size:16px}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.strip .panel{min-height:300px}
+.hid{visibility:hidden}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.6) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+.verdict{margin-top:24px;border:5px solid var(--ink);box-shadow:7px 7px 0 var(--ink);padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;background:#fff}
+.verdict b{display:block;font:400 clamp(32px,5vw,48px)/1 Bangers,Impact,sans-serif;letter-spacing:1.5px}
+.verdict p{margin:6px 0 0;font-size:19px;max-width:60ch}
+.verdict.right{background:#c9f2d6}.verdict.close{background:#fff2a8}.verdict.silly{background:#ffd0cc}
+.center{text-align:center}
+.lead{font-size:20px;max-width:60ch;margin:16px auto}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.how div{background:#fff;border:4px solid var(--ink);padding:12px;font-size:17px}
+.how b{display:block;font:400 26px/1 Bangers,Impact,sans-serif;color:var(--red)}
+.stars{font-size:clamp(28px,5vw,44px);letter-spacing:4px;margin:14px 0}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0;text-align:left}
+.rules div{background:#fff;border:4px solid var(--ink);padding:10px 14px;font-size:18px}
+#hand{position:fixed;z-index:50;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;pointer-events:none;display:none;place-items:center;font-size:36px;
+ background:conic-gradient(var(--red) calc(var(--p,0)*360deg),#ffffffcc 0);border:4px solid var(--ink)}
+#hand span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff}
+#cv{position:fixed;z-index:40;right:12px;bottom:12px;width:160px;border:4px solid var(--ink);transform:scaleX(-1);display:none;background:#000}
+#toast{position:fixed;z-index:60;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(520px,92vw);background:var(--ink);color:#fff;padding:12px 18px;border:3px solid #fff;display:none}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tr{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;background:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);text-align:center}
+.tr .te{font:56px/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.tr b{font:400 24px/1 Bangers,Impact,sans-serif;letter-spacing:1px}
+.tr small{font-size:15px}
+.tr:not(.won){background:#eee;box-shadow:none;border-style:dashed}.tr:not(.won) .te{filter:grayscale(1);opacity:.35}
+.tr.won{background:#fff7c2}
+.books{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.lvb{background:#fff;border:4px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:12px 14px}
+.lvb h3{margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;font:400 22px/1.1 Bangers,Impact,sans-serif;letter-spacing:1px}
+.lvb h3 span{color:var(--red);white-space:nowrap}
+.bk{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:2px dotted #0003}
+.bk .bs{font-size:26px;line-height:1;color:#999}.bk.got .bs{color:inherit}
+.bk b{display:block;font-size:17px}.bk small{display:block;font-size:14px;font-weight:400}
+.bk:not(.got){opacity:.6}
+#pop{position:fixed;z-index:70;inset:0;display:none;place-items:center;background:#000a;padding:16px}
+.popbox{background:var(--yel);border:6px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:24px 32px;text-align:center;max-width:420px;
+ background-image:radial-gradient(#00000022 1.6px,transparent 1.8px);background-size:14px 14px}
+.popbox .tro{font:96px/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.popbox b{display:block;font:400 44px/1 Bangers,Impact,sans-serif;letter-spacing:2px;color:var(--red);-webkit-text-stroke:1px var(--ink);margin-top:8px}
+.popbox .tn{font:400 30px/1 Bangers,Impact,sans-serif;letter-spacing:1px;margin:10px 0 4px}
+button.bk{width:100%;background:none;border:0;border-top:2px dotted #0003;text-align:left;font:inherit;color:inherit;min-height:48px;padding:6px 4px;cursor:pointer}
+button.bk:hover,button.bk.hov{background:#fff7c2}
+.bk .bt{flex:1}.bk .rp{font:400 18px/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:var(--red);white-space:nowrap}
+.bk.locked{opacity:.45}
+@media(max-width:900px){.books{grid-template-columns:1fr}}
+@media(max-width:700px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{grid-template-columns:1fr}.how,.rules{grid-template-columns:1fr}.card{min-height:130px}.panel{min-height:200px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}.btn:hover,.card:hover,.card.hov{transform:none}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Get Me There!</h1>
+ <div class="hud">
+  <span id="stars">⭐ 0 / 21</span>
+  <button class="mini" id="bookbtn" data-pick="book">📖 Star book</button>
+  <button class="mini" id="mute" data-pick="mute">🔊 Sound on</button>
+  <button class="mini" id="cam" data-pick="cam">✋ Hand control</button>
+ </div>
+</header>
+<main id="app"></main>
+<div id="hand"><span>✋</span></div>
+<video id="cv" playsinline muted></video>
+<div id="toast"></div>
+<div id="pop"></div>
+<script>
+{
+/* ---------- drawn vehicles (no emoji exists for these) ---------- */
+const SV={
+auto:'<svg viewBox="0 0 120 90"><path d="M12 46Q14 10 40 10h50q20 0 22 36z" fill="#ffd23f" stroke="#111" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="18" width="40" height="22" rx="3" fill="#bfe9ff" stroke="#111" stroke-width="4"/><rect x="8" y="44" width="106" height="26" rx="6" fill="#2d9a52" stroke="#111" stroke-width="5"/><circle cx="28" cy="74" r="11" fill="#333" stroke="#111" stroke-width="4"/><circle cx="96" cy="74" r="11" fill="#333" stroke="#111" stroke-width="4"/></svg>',
+cart:'<span class="duo">🐂<svg viewBox="0 0 110 90"><path d="M0 50h45" stroke="#111" stroke-width="5"/><rect x="40" y="22" width="65" height="30" rx="4" fill="#c8691c" stroke="#111" stroke-width="5"/><path d="M55 22v30M70 22v30M85 22v30" stroke="#111" stroke-width="3"/><circle cx="72" cy="66" r="20" fill="#e8b66b" stroke="#111" stroke-width="5"/><path d="M72 46v40M52 66h40M58 52l28 28M86 52L58 80" stroke="#111" stroke-width="3"/></svg></span>',
+balloon:'<svg viewBox="0 0 90 112"><path d="M45 5C15 5 5 30 10 48c5 18 25 30 30 42h10c5-12 25-24 30-42C85 30 75 5 45 5z" fill="#ee4035"/><path d="M45 6c-15 12-15 52-3 84M45 6c15 12 15 52 3 84" fill="none" stroke="#ffd23f" stroke-width="8"/><path d="M45 5C15 5 5 30 10 48c5 18 25 30 30 42h10c5-12 25-24 30-42C85 30 75 5 45 5z" fill="none" stroke="#111" stroke-width="5"/><path d="M40 90l-2 8M50 90l2 8" stroke="#111" stroke-width="3"/><rect x="32" y="97" width="26" height="13" rx="2" fill="#c8691c" stroke="#111" stroke-width="4"/></svg>',
+sub:'<svg viewBox="0 0 132 80"><rect x="52" y="10" width="28" height="24" rx="5" fill="#ffd23f" stroke="#111" stroke-width="5"/><path d="M66 10V2h12" fill="none" stroke="#111" stroke-width="4"/><ellipse cx="62" cy="50" rx="54" ry="24" fill="#ffd23f" stroke="#111" stroke-width="5"/><circle cx="38" cy="50" r="8" fill="#bfe9ff" stroke="#111" stroke-width="4"/><circle cx="62" cy="50" r="8" fill="#bfe9ff" stroke="#111" stroke-width="4"/><circle cx="86" cy="50" r="8" fill="#bfe9ff" stroke="#111" stroke-width="4"/><path d="M116 50l12-13v26z" fill="#ee4035" stroke="#111" stroke-width="4" stroke-linejoin="round"/></svg>'
+};
+const art=a=>a.replace(/\{(\w+)\}/g,(m,k)=>SV[k]||m);
+
+/* ---------- vehicles: name, picture, group ---------- */
+const V={cycle:['Cycle','🚲','land'],walk:['Walk','🚶','land'],bus:['Bus','🚌','land'],car:['Car','🚗','land'],auto:['Auto-rickshaw','{auto}','land'],
+truck:['Truck','🚚','land'],train:['Train','🚆','land'],cart:['Bullock cart','{cart}','land'],boat:['Boat','🛶','water'],ship:['Ship','🚢','water'],
+ferry:['Ferry','⛴️','water'],sub:['Submarine','{sub}','water'],plane:['Aeroplane','✈️','air'],heli:['Helicopter','🚁','air'],balloon:['Hot-air balloon','{balloon}','air']};
+const GROUP={land:['LAND','on land','🛣️'],water:['WATER','on water','🌊'],air:['AIR','in the air','☁️']};
+
+/* ---------- comic backgrounds ---------- */
+const BG={road:'linear-gradient(#8fd3ff 0 52%,#7bc96f 52% 64%,#6b6b6b 64%)',sky:'linear-gradient(#4bb8f5,#c6ecff)',sea:'linear-gradient(#8fd3ff 0 42%,#2a8be0 42%)',
+deep:'linear-gradient(#2a8be0,#0b2d5c)',river:'linear-gradient(#8fd3ff 0 40%,#7bc96f 40% 52%,#3aa0e0 52% 86%,#7bc96f 86%)',lake:'linear-gradient(#8fd3ff 0 35%,#4d9a4d 35% 45%,#5ab1e8 45%)',
+home:'linear-gradient(#ffe2a8 0 68%,#c98b4f 68%)',market:'linear-gradient(#ffb36b 0 58%,#9a9a9a 58%)',field:'linear-gradient(#8fd3ff 0 45%,#e8c547 45%)',
+mountain:'linear-gradient(#c6ecff 0 72%,#7bc96f 72%)',party:'linear-gradient(#ff9ecf,#ffd6ea)',school:'linear-gradient(#ffd6a0 0 62%,#d9d2c5 62%)',
+station:'linear-gradient(#cfe8ff 0 60%,#a8a8a8 60% 70%,#7a5a3a 70%)',port:'linear-gradient(#8fd3ff 0 45%,#9a9a9a 45% 60%,#2a8be0 60%)',airport:'linear-gradient(#8fd3ff 0 62%,#777 62%)',
+beach:'linear-gradient(#8fd3ff 0 40%,#2a8be0 40% 62%,#f3d98b 62%)',zoo:'linear-gradient(#8fd3ff 0 50%,#7bc96f 50%)',plain:'linear-gradient(#ffffff,#e6f3ff)',night:'linear-gradient(#1b2a5c 0 62%,#3d3d3d 62%)',title:'linear-gradient(#4bb8f5 0 45%,#2a8be0 45% 62%,#7bc96f 62% 74%,#6b6b6b 74%)'};
+
+/* ---------- content: panel = [background, actors, caption, sound effect, speech bubble] ---------- */
+const LV=[
+{name:'Near home',tip:'Short trips close to home.',a:'🏠🚶🚲',bonus:['auto','ship','plane'],sc:[
+ {who:'Raj',bg:'home',a:'👦➡️🏠',chip:'2 km away',t:'Raj wants to visit his friend Yash. Yash lives 2 kilometres away, in the next colony.',q:'How should Raj go?',o:{
+  cycle:['right','A cycle is great for short trips!',[['road','🚲👦','Raj hops on his cycle.','RING RING!'],['road','🌳🚲💨','Just 10 minutes later...'],['home','👦🎮👦','Raj and Yash play on Yash\'s new video game!','','Yay!']]],
+  walk:['close','Walking is fine for very short trips, but 2 km is a long walk. Is there a faster way?',[['road','🚶‍♂️','Raj starts walking.'],['road','🥵🚶‍♂️','25 minutes later... still walking!','PUFF PUFF'],['home','😵👦','Raj reaches Yash\'s house, too tired to play.','','Water... please...']]],
+  plane:['silly','Aeroplanes are for very far trips, not for your friend\'s street!',[['sky','✈️','Raj flies over in a giant aeroplane!','VROOOOM!'],['road','🏠✈️🏠','It squeezes onto Yash\'s tiny street.','CRASH!'],['home','😱','Yash runs and hides behind the gate.','','Raj! Take it away!']]]}},
+ {who:'Priya',bg:'market',a:'👧🥛',chip:'Just around the corner',t:'Priya\'s mum needs one packet of milk from the shop at the corner.',q:'How should Priya go?',o:{
+  walk:['right','The shop is very close, so walking is best!',[['road','🚶‍♀️','Priya walks to the corner shop.'],['market','👧🥛','She buys the milk.','TING!'],['home','👩☕👧','Back home before the tea boils!','','Thank you, Priya!']]],
+  bus:['close','Buses are for longer trips. The shop is very close!',[['road','👧🚏','Priya waits at the bus stop.'],['road','⏰😩','20 minutes later, the bus comes.'],['road','🚌💨😮','The bus does not stop at the corner shop!']]],
+  truck:['silly','Trucks carry big, heavy loads. One milk packet is not heavy!',[['road','🚚👧','Priya brings a giant truck.','HONK HONK!'],['market','🐄🚚🐄','The truck fills the whole lane. The cows are not happy.','','Moo?!'],['market','🚚🥛','One tiny milk packet in a huge truck!']]]}},
+ {who:'Meera',bg:'market',a:'👨‍👩‍👧🛍️🛍️',chip:'5 km + heavy bags',t:'Meera\'s family bought lots of heavy bags at the town market. Home is 5 kilometres away.',q:'How should they go home?',o:{
+  auto:['right','An auto-rickshaw is perfect for a short ride with bags!',[['market','👨‍👩‍👧{auto}','They wave down an auto-rickshaw.','PUTT PUTT!'],['road','{auto}💨','Everyone squeezes in with the bags.'],['home','👨‍👩‍👧😄','Home in 15 minutes, laughing all the way!']]],
+  walk:['close','5 km is far, and the bags are heavy. Find a ride for people and bags!',[['road','🚶‍♀️🛍️🛍️🛍️','They start walking with the heavy bags.'],['road','🛍️🍅🍅','A bag rips!','RIIIP!'],['road','🍅🍅🍅🏃‍♀️','Tomatoes roll down the road. Everyone chases them!']]],
+  ship:['silly','Ships move on water, not on roads!',[['market','🚢','A ship comes to the market!','HOOONK!'],['market','🚢😮','It gets stuck in the middle of the road.'],['market','🚢⛔','Ships cannot move on roads!','','Now what?']]]}},
+ {who:'Grandpa',bg:'field',a:'👴🌾🌾',chip:'Heavy sacks, village road',t:'Grandpa must take sacks of rice from his field to the village market nearby.',q:'How should Grandpa go?',o:{
+  cart:['right','A bullock cart carries heavy loads on village roads!',[['field','👴{cart}','Grandpa loads the bullock cart.'],['road','{cart}','Slow and steady...','CLIP CLOP'],['market','👴💰😄','All the rice reaches the market safely!']]],
+  cycle:['close','A cycle is good for short trips, but not for heavy sacks.',[['field','👴🚲','Grandpa puts three sacks on his cycle.'],['road','🚲😬','The cycle wobbles...','WOBBLE!'],['road','🌾🐔🐔','Rice everywhere! The hens are very happy.','','Cluck cluck!']]],
+  balloon:['silly','Hot-air balloons go where the wind blows. They cannot steer to the market!',[['field','{balloon}','Grandpa ties the sacks to a hot-air balloon.'],['sky','{balloon}☁️','It floats away!','WHOOSH!'],['field','🌧️🌾😲','Rice rains down on the whole village!','','Free rice!']]]}}
+]},
+{name:'Far on land, across water',tip:'Long trips on land, and trips across water.',a:'🚆🚌⛴️',bonus:['train','ferry','balloon'],sc:[
+ {who:'Class 2',bg:'school',a:'🧒🧒🧒🧒🦒',chip:'40 children, 30 km',t:'40 children from Class 2 are going to the zoo in the next town.',q:'How should the class go?',o:{
+  bus:['right','A bus carries lots of people on long land trips!',[['school','🧒🧒🚌','Everyone climbs onto the big bus.'],['road','🚌🎶','They sing songs all the way.','LA LA LA!'],['zoo','🦒🐘🧒🧒','They reach the zoo together!']]],
+  car:['close','A car is for a few people. 40 children need something much bigger!',[['school','👩‍🏫🚗','The teacher brings her car.'],['road','🚗😖😖','40 children squash inside.','SQUISH!'],['road','🚗😵','Faces pressed on every window!','','I can\'t move!']]],
+  cart:['silly','Bullock carts are slow and small. Not for 40 children!',[['school','{cart}','Two bullocks pull a cart to school.'],['school','🧒🧒🧒🧒🧒','40 children jump on!','BOING!'],['school','🐂😑💤','The bullocks sit down and refuse to move!','','Moo. Nope.']]]}},
+ {who:'Ananya',bg:'station',a:'👧🧳',chip:'500 km, all on land',t:'Ananya wants to visit her cousins in a city far away. The way there is all on land, with no sea or river to cross. She has lots of luggage, but she is in no hurry.',q:'How should Ananya go?',o:{
+  train:['right','Trains are great for long trips on land!',[['station','👧🧳🚆','Ananya boards the train.','CHOO CHOO!'],['field','🚆🌄','She waves from the window and eats snacks.'],['station','👧🤗👦','Her cousins hug her at the station!']]],
+  cycle:['close','Cycles are for short trips. This trip is very, very far!',[['road','👧🚲🧳','Ananya cycles with her suitcase.'],['night','🌙🚲','Day 1... Day 2... Day 3...'],['road','😵🚲','Her legs feel like noodles!','','Are we there yet?']]],
+  ferry:['silly','Ferries move on water. There is no sea on this trip!',[['station','⛴️','Ananya books a ferry.'],['field','⛴️🌵','The ferry is parked on dry land.','CLUNK!'],['field','⛴️🧔❓','The ferry captain is very confused.','','Where is the water?']]]}},
+ {who:'Ravi',bg:'beach',a:'👦🏝️',chip:'Across the sea',t:'Ravi lives on a small island. His school is on the next island, across the sea.',q:'How should Ravi go?',o:{
+  ferry:['right','A ferry carries people across the water every day!',[['beach','👦⛴️','Ravi gets on the ferry.','TOOT TOOT!'],['sea','⛴️🐬🐬','Dolphins race next to the ferry!'],['school','👦🏫😄','Ravi reaches school on time!']]],
+  balloon:['close','A balloon goes where the wind blows. Ravi needs to go straight across the water!',[['beach','{balloon}','Ravi floats up in a hot-air balloon.'],['sky','💨{balloon}','The wind blows him the wrong way!','WHOOOSH!'],['beach','🏝️😳','He lands on a different island. Oops!']]],
+  car:['silly','Cars move on land. They cannot cross the sea!',[['beach','🚗👦','Ravi drives his car to the sea.'],['sea','🚗🌊','The car sinks!','GLUG GLUG!'],['sea','👦⭕','Ravi bobs in a rubber ring.','','Not again!']]]}},
+ {who:'Babu',bg:'river',a:'🧔🐟',chip:'On the river',t:'Babu the fisherman wants to catch fish in the river.',q:'How should Babu go?',o:{
+  boat:['right','A small boat is perfect on a river!',[['river','🧔🛶','Babu rows his boat on the river.','SPLASH!'],['river','🛶🎣','He casts his line.'],['river','🧔🐟😄','A big fish for dinner!']]],
+  ship:['close','Ships are for the big sea. The river is too small!',[['river','🚢','Babu takes a big ship.'],['river','🌉🚢','It gets stuck under the bridge!','BONK!'],['river','🚢😓','The river is too small for a ship.']]],
+  plane:['silly','Aeroplanes fly in the air. Babu needs to be on the water!',[['sky','✈️🧔','Babu flies over the river in a plane.'],['sky','✈️🎣','He tries to fish from the sky.'],['sky','☁️🧶✈️','His fishing line gets tangled in a cloud!','TWANG!']]]}}
+]},
+{name:'Very far and special places',tip:'Very far, very fast, and hard-to-reach places. Careful: the rides look alike!',a:'✈️🚢🚁',bonus:['sub','heli','truck'],sc:[
+ {who:'Sneha',bg:'party',a:'👩🎂',chip:'Very far + hurry!',t:'Sneha lives in Bangalore, a city far away from the sea. Her mum\'s birthday party is today, in Mumbai, a very long way away. She must hurry!',q:'How should Sneha go?',o:{
+  plane:['right','Aeroplanes take you very far, very fast!',[['sky','👩✈️','Sneha takes an aeroplane.','ZOOOM!'],['sky','✈️☁️⏰','Just 2 hours later...'],['party','👩🎂👵🎉','She cuts the cake with Mum, just in time!','','Happy birthday, Mum!']]],
+  heli:['close','Helicopters fly, but they are slow and small for such a long trip. Sneha needs something much faster!',[['sky','👩🚁','Sneha takes a helicopter.','CHOP CHOP!'],['field','🚁⛽','It stops again and again for fuel.'],['night','🚁😴','She lands at night. The party is over!','','Happy birthday... yawn!']]],
+  train:['close','Trains are great for long trips, but Sneha needs something much faster!',[['station','👩🚆','Sneha takes the train.'],['night','🚆🌙','The trip takes a whole day and night.'],['party','📱👵😄','Mum waves on a video call. The cousins ate all the cake!','','We saved you crumbs!']]]}},
+ {who:'The car factory',bg:'port',a:'🚗🚗🚗🌍',chip:'500 cars, across the sea',t:'A factory has 500 new cars. They must go to a country across the sea.',q:'How should the cars go?',o:{
+  ship:['right','Big ships carry huge, heavy loads across the sea!',[['port','🚗🚗🚢','All the cars drive onto a giant ship.'],['sea','🚢🌊','The ship sails across the sea.','HOOONK!'],['port','🚗🚗🚗😄','All 500 cars arrive safely!']]],
+  ferry:['close','Ferries carry a few cars over short trips. 500 cars across the sea need something much bigger!',[['port','⛴️🚗🚗','The ferry fits only 10 cars.','TOOT TOOT!'],['sea','⛴️🔁','Back and forth, back and forth... 50 trips!'],['sea','⛴️😴','The captain falls asleep at the wheel!','ZZZ!']]],
+  plane:['close','Aeroplanes are fast, but 500 cars are far too heavy to fly!',[['airport','✈️🚗🚗','They try to fit the cars into a plane.'],['airport','✈️😰','The plane is stuffed full.','CREAK!'],['airport','✈️⛔','It is too heavy to take off!']]]}},
+ {who:'Dr. Rao',bg:'sea',a:'👩‍🔬🐠',chip:'Deep under the sea',t:'Dr. Rao wants to see the fish at the very bottom of the sea.',q:'How should Dr. Rao go?',o:{
+  sub:['right','A submarine goes deep under the water!',[['sea','👩‍🔬{sub}','Dr. Rao climbs into a submarine.'],['deep','{sub}💧','It dives down, down, down.','BLOOP!'],['deep','🐋🐠{sub}','A whale waves at her window!']]],
+  ship:['close','Ships are big, but they still float on top of the water. Dr. Rao needs to go under it!',[['sea','👩‍🔬🚢','Dr. Rao sails out on a big ship.','HOOONK!'],['sea','🚢⚓','The ship drops its anchor.','SPLASH!'],['deep','⚓🐟','She only sees the anchor going down!','','Hello, anchor?']]],
+  boat:['close','Boats float on top of the water. Dr. Rao needs to go under it!',[['sea','👩‍🔬🛶','Dr. Rao rows out in a boat.'],['sea','🛶🌊','She can only see the top of the water.'],['deep','🐟🐠👋','Down below, the fish wave. She cannot see them!']]]}},
+ {who:'Anu',bg:'mountain',a:'🏔️🧗‍♀️',chip:'Top of a tall mountain',t:'Anu is a hiker. She is stuck on top of a very tall mountain.',q:'What should go to help Anu?',o:{
+  heli:['right','Helicopters can stay still in the air and reach hard places, like a mountain top!',[['mountain','🏔️🚁','A rescue helicopter flies up.','CHOP CHOP!'],['mountain','🚁🧗‍♀️','Anu climbs the rope ladder.'],['home','👩😄🍲','She is safe at home for dinner!']]],
+  plane:['close','Aeroplanes fly, but they cannot stop in the air or land on a mountain top!',[['sky','✈️','An aeroplane flies to the mountain.','ZOOOM!'],['mountain','🏔️✈️👋','It cannot stop in the sky. It zooms past, waving!'],['mountain','🧗‍♀️😩','Anu is still stuck at the top!']]],
+  balloon:['close','Balloons go where the wind blows. They cannot stop right next to Anu!',[['field','{balloon}','A hot-air balloon floats up to help.','WHOOSH!'],['mountain','💨{balloon}🏔️','The wind blows it right past the peak!'],['mountain','🧗‍♀️😮','Anu waves goodbye to the balloon.','','Come back!']]]}}
+]}];
+
+/* ---------- bonus round: comic for each wrong group ---------- */
+const BW={
+auto:{water:[['sea','{auto}','The auto-rickshaw drives into the sea...'],['sea','{auto}🌊','It sinks!','GLUG GLUG!'],['beach','🧑💦','The driver swims back, dripping wet.','','My poor auto!']],
+ air:[['road','{auto}','The auto-rickshaw tries to fly.'],['road','{auto}💨','Faster, faster... it jumps!','BOING!'],['road','{auto}💫','It bumps back down on the road.','THUD!']]},
+ship:{land:[['road','🚢','The ship tries to sail down the road.'],['road','🚢🚗🚗','Cars honk and honk!','HONK HONK!'],['road','🚢⛔','The ship is stuck on the road!','','Help!']],
+ air:[['sea','🚢','The ship tries to fly.'],['sky','🚢☁️','It goes up, up...','WHOOSH?'],['sea','🚢🌊','...and falls back into the sea!','SPLASH!']]},
+plane:{land:[['road','✈️','The aeroplane drives down a busy road.'],['road','✈️🌳','Its wings bump into the trees!','CRUNCH!'],['road','✈️😵','It is too big for the road!','','Beep beep?']],
+ water:[['sea','✈️','The aeroplane lands on the sea.'],['sea','✈️🌊','It floats... then wobbles...','SPLOSH!'],['sea','🐟✈️','A fish knocks on the window.','','Wrong way!']]},
+train:{water:[['beach','🚆','The train chugs down to the sea.'],['sea','🚆🌊','There are no rails in the water!','SPLASH!'],['sea','🐙🚆','An octopus asks for a ticket.','','One ticket, please!']],
+ air:[['station','🚆','The train tries to fly.'],['sky','🚆☁️','Choo choo... up?','WHOOSH?'],['station','🚆😵','It lands back on the rails.','CLANG!']]},
+ferry:{land:[['road','⛴️','The ferry tries to drive on the road.'],['road','⛴️🐄','It gets stuck next to a cow.','SCRAAPE!'],['road','🐄😑','The cow is not impressed.','','Moo.']],
+ air:[['sea','⛴️','The ferry tries to fly.'],['sky','⛴️🐦','A bird looks very surprised.','FLAP FLAP?'],['sea','⛴️🌊','Back into the water it goes!','SPLASH!']]},
+balloon:{land:[['road','{balloon}','The balloon tries to roll down the road.'],['road','{balloon}🌵','It bumps into a cactus!','POP!'],['road','😮🧺','Only the basket is left!']],
+ water:[['sea','{balloon}','The balloon lands on the sea.'],['sea','{balloon}🌊','The basket gets very wet.','SPLASH!'],['sea','🦆{balloon}','A duck climbs in for a ride.','','Quack!']]},
+sub:{land:[['road','{sub}','The submarine tries to drive on the road.'],['road','{sub}🚗','It slides along on its tummy!','SCREEECH!'],['road','{sub}😓','No wheels! It is stuck.']],
+ air:[['sky','{sub}','The submarine tries to fly.'],['sky','{sub}🐦','The birds laugh and laugh.','HA HA!'],['sea','{sub}🌊','It falls back into the sea.','SPLASH!']]},
+heli:{land:[['road','🚁','The helicopter drives on the road.'],['road','🚁🚌','It is stuck in a traffic jam!','HONK HONK!'],['road','🚁😩','Its blades just spin and spin.','','Let me fly!']],
+ water:[['sea','🚁','The helicopter lands on the sea.'],['sea','🚁🌊','It sinks a little...','GLUG!'],['sea','🐬🚁','A dolphin pushes it back up!','','Fly, silly!']]},
+truck:{water:[['beach','🚚','The truck drives into the sea.'],['sea','🚚🌊','The boxes float away!','SPLASH!'],['sea','📦🐢📦','A turtle rides on a box.','','Wheee!']],
+ air:[['road','🚚','The truck tries to fly.'],['road','🚚💨','It speeds up a ramp...','VROOM!'],['road','🚚📦📦','...and lands with a bump. Boxes everywhere!','THUD!']]}
+};
+
+/* bonus round: comic for the right group */
+const BR={
+auto:[['market','{auto}','The auto-rickshaw zooms down the road.','PUTT PUTT!'],['road','{auto}👵','It picks up Granny.'],['home','👵😄','Granny gets home in no time!','','Thank you!']],
+ship:[['port','🚢','The ship leaves the port.','HOOONK!'],['sea','🚢🐬','It sails across the big sea.'],['port','🚢📦📦','It brings boxes for everyone!']],
+plane:[['airport','✈️','The aeroplane races down the runway.','ZOOOM!'],['sky','✈️☁️','It flies high above the clouds.'],['airport','✈️🧳😄','Everyone lands safely, far away!']],
+train:[['station','🚆','The train leaves the station.','CHOO CHOO!'],['field','🚆🌄','It runs on the rails past the fields.'],['station','🚆👋','It arrives right on time!']],
+ferry:[['beach','⛴️👨‍👩‍👧','The ferry fills up with people.','TOOT TOOT!'],['sea','⛴️🌊','It crosses the water.'],['beach','⛴️😄','Everyone reaches the other side!']],
+balloon:[['field','{balloon}','The hot-air balloon fills with hot air.','WHOOSH!'],['sky','{balloon}☁️','It floats up into the sky.'],['sky','{balloon}🐦','A bird waves hello!','','Tweet!']],
+sub:[['sea','{sub}','The submarine closes its hatch.','CLANK!'],['deep','{sub}💧','It dives deep under the water.','BLOOP!'],['deep','🐙{sub}🐠','An octopus says hello!']],
+heli:[['field','🚁','The helicopter blades start to spin.','CHOP CHOP!'],['sky','🚁☁️','It lifts straight up into the air.'],['mountain','🚁🏔️','It flies over the mountains!']],
+truck:[['market','🚚📦','The truck is loaded with boxes.'],['road','🚚💨','It rumbles down the highway.','VROOM!'],['market','🚚📦😄','The shop gets all its boxes!']]
+};
+
+const VERDICT={right:['SUPER!','Next trip'],close:['Good thinking, but...','Try again'],silly:['OOPS! Silly ride!','Try again']};
+
+/* ---------- state ---------- */
+const S={L:0,i:0,used:[],order:[],b:0,mode:'',got:{},trophy:null};
+try{S.got=JSON.parse(localStorage.getItem('gmt-stars'))||{}}catch(e){}
+S.seen={};try{S.seen=JSON.parse(localStorage.getItem('gmt-seen'))||{}}catch(e){}
+/* remember each trip and bonus question once it has been shown, so the star book can replay it */
+const see=key=>{if(S.seen[key])return;S.seen[key]=1;try{localStorage.setItem('gmt-seen',JSON.stringify(S.seen))}catch(e){}};
+const TROPHY=[[5,'Bronze Traveller','🥉'],[10,'Silver Traveller','🥈'],[15,'Gold Traveller','🥇'],[21,'Travel Hero','🏆']];
+const total=()=>Object.keys(S.got).length;
+/* a star is earned once per trip or bonus question; it stays in the star book */
+const earn=key=>{if(S.got[key])return false;const before=total();S.got[key]=1;try{localStorage.setItem('gmt-stars',JSON.stringify(S.got))}catch(e){}
+ setStars();const t=TROPHY.find(([n])=>before<n&&total()>=n);if(t)S.trophy=t;return true};
+const app=document.getElementById('app');
+let timers=[];
+const T=(f,ms)=>timers.push(setTimeout(f,ms));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* where a vehicle moves, in words; a submarine goes under the water, not on it */
+const where=k=>k==='sub'?'under water':GROUP[V[k][2]][1];
+const an=n=>(/^[aeiou]/i.test(n)?'An ':'A ')+n;
+const setStars=()=>document.getElementById('stars').textContent='⭐ '+total()+' / 21';
+
+/* ---------- voice ---------- */
+/* voice: Claude's voice in the artifact; the browser's own voice only when the file is opened directly */
+let muted=false,voice=null,tts=null,utt=[];
+/* browser fallback: prefer neural "Natural"/"Online" voices, then Google voices, Indian English first */
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),f=(re,lang)=>vs.find(v=>re.test(v.name)&&(!lang||lang.test(v.lang)));
+ voice=f(/natural/i,/en-IN/i)||f(/natural/i)||f(/online/i,/en-IN/i)||f(/online/i)||f(/google/i,/en-IN/i)||f(/google/i)||vs.find(v=>/en-IN/i.test(v.lang))||vs[0]||null}catch(e){}};
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+/* tts: undefined = still loading, null = this view cannot speak, object = Claude voice ready.
+   Inside the artifact (window.claude present) only the Claude voice is used: the browser's own voice sounds robotic,
+   so it is kept for the file opened directly in a browser. */
+tts=undefined;
+const inArtifact=!!(window.claude&&window.claude.use);
+const ttsP=(async()=>{try{tts=inArtifact?(await window.claude.use('tts'))||null:null}catch(e){tts=null}
+ console.info('[voice] Claude voice',tts?'ready':'not offered in this view');
+ if(tts){tts.onState(e=>console.info('[voice]',e.state,e.reason||''));tts.onLine(e=>{lineCb&&lineCb(e)})}})();
+const voiceProblem=code=>{console.warn('[voice] cannot speak:',code);
+ const m={not_granted:'Reading aloud is turned off for this game. Turn it on in the artifact\'s Permissions menu.',unavailable:'The voice is not available just now.',rate_limited:'The voice needs a short rest. Try Hear again in a minute.',upstream_error:'The voice had a problem. Try Hear again.',none:'This window cannot play the voice. Open the game in Chrome or Edge on claude.ai to hear it.'}[code];
+ if(m)note(m,7000)};
+const clean=t=>t.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+/g,' ').trim();
+/* run go() with the Claude voice once it is ready; wait at most 2 seconds after a click, then give up quietly */
+const withTts=go=>{if(tts)return go(),true;if(tts===null)return false;
+ let done=false;ttsP.then(()=>{if(!done&&tts){done=true;go()}});setTimeout(()=>{done=true},2000);return true};
+const browserSay=(t,flush)=>{if(!window.speechSynthesis)return;
+ try{if(flush){speechSynthesis.cancel();utt=[]}
+  const u=new SpeechSynthesisUtterance(t);u.rate=1;u.pitch=1;if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-IN';
+  utt.push(u);setTimeout(()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}},flush?60:0)}catch(e){}};
+const say=(t,flush)=>{if(muted)return;t=clean(t);if(!t)return;
+ if(inArtifact){if(!withTts(()=>tts.speak(t,{voice:'buttery',language:'en',rate:1}).catch(e=>{if(e&&e.code!=='stopped')voiceProblem(e.code)})))voiceProblem('none');return}
+ browserSay(t,flush)};
+/* stop timers; stop speech too unless the next screen speaks at once (speak() replaces, and a separate stop could cut it off) */
+const hush=(keepVoice)=>{timers.forEach(clearTimeout);timers=[];lineCb=null;if(keepVoice)return;
+ if(tts&&tts.active&&tts.active())tts.stop().catch(()=>{});try{speechSynthesis.cancel();utt=[]}catch(e){}};
+
+/* Read several lines as one reading and call onLine(i) as each line starts, so comic panels appear with their words.
+   Returns false when no voice will play (muted or none offered); fail() runs if the voice stops early. */
+let lineCb=null;
+const narrate=(lines,onLine,fail)=>{if(muted)return false;
+ if(inArtifact)return withTts(()=>{lineCb=e=>onLine(+e.id);
+  tts.speak(lines.map((t,i)=>({text:clean(t)||'.',voice:'buttery',language:'en',id:String(i)})),{rate:1})
+   .catch(e=>{if(e&&e.code!=='stopped'){voiceProblem(e.code);fail()}})});
+ if(!window.speechSynthesis)return false;
+ try{speechSynthesis.cancel();utt=lines.map((t,i)=>{const u=new SpeechSynthesisUtterance(clean(t));u.rate=1;u.pitch=1;if(voice){u.voice=voice;u.lang=voice.lang}
+  u.onstart=()=>onLine(i);u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')fail()};return u});
+  setTimeout(()=>utt.forEach(u=>speechSynthesis.speak(u)),60);return true}catch(e){return false}};
+
+/* ---------- sound effects, made with Web Audio (no sound files) ---------- */
+let ac=null;
+const audio=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac};
+document.addEventListener('pointerdown',audio,{capture:true});
+const tone=(f,d,o={})=>{const a=audio();if(!a)return;const t=a.currentTime+(o.at||0),g=a.createGain(),s=a.createOscillator();
+ s.type=o.type||'sine';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);
+ if(o.vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=o.vib;lg.gain.value=f*.06;l.connect(lg).connect(s.frequency);l.start(t);l.stop(t+d)}
+ const v=(o.vol||.22);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ s.connect(g).connect(a.destination);s.start(t);s.stop(t+d+.05)};
+const noise=(d,o={})=>{const a=audio();if(!a)return;const t=a.currentTime+(o.at||0),n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);
+ for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;const src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();src.buffer=b;
+ fl.type=o.type||'lowpass';fl.frequency.setValueAtTime(o.f||1200,t);if(o.to)fl.frequency.exponentialRampToValueAtTime(o.to,t+d);fl.Q.value=o.q||1;
+ const v=o.vol||.3;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+(o.att||.02));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+ src.connect(fl).connect(g).connect(a.destination);src.start(t);src.stop(t+d+.05)};
+const SFX={
+ RING:()=>[0,.18].forEach(at=>{tone(2100,.16,{at,vol:.12});tone(3150,.16,{at,vol:.08})}),
+ HONK:()=>[0,.3].forEach(at=>{tone(330,.24,{at,type:'square',vol:.1});tone(415,.24,{at,type:'square',vol:.08})}),
+ HOOONK:()=>{tone(150,.9,{type:'sawtooth',vol:.16});tone(190,.9,{type:'sawtooth',vol:.1})},
+ SPLASH:()=>{noise(.6,{f:2500,to:300,vol:.35})},SPLOSH:()=>{noise(.5,{f:1500,to:250,vol:.3})},
+ GLUG:()=>[0,.22,.44].forEach(at=>tone(320,.18,{at,to:110,vol:.25})),
+ BLOOP:()=>{tone(180,.3,{to:700,vol:.25})},
+ WHOOSH:()=>{noise(.8,{type:'bandpass',f:300,to:2400,q:2,vol:.45,att:.3})},WHOOOSH:()=>SFX.WHOOSH(),
+ CRASH:()=>{noise(.7,{f:4000,to:500,vol:.45});tone(90,.4,{to:40,vol:.3})},
+ CRUNCH:()=>[0,.12,.24].forEach(at=>noise(.14,{at,f:2500,to:700,vol:.4})),
+ THUD:()=>{tone(110,.3,{to:40,vol:.4});noise(.15,{f:400,vol:.3})},BONK:()=>{tone(260,.25,{to:120,type:'triangle',vol:.35})},
+ CLUNK:()=>{tone(140,.2,{to:70,type:'square',vol:.15});noise(.1,{f:800,vol:.2})},
+ CLANG:()=>{tone(820,.6,{type:'triangle',vol:.15});tone(1130,.6,{type:'triangle',vol:.1})},CLANK:()=>SFX.CLANG(),
+ VROOOOM:()=>{tone(70,1,{to:260,type:'sawtooth',vol:.14,vib:18})},VROOM:()=>SFX.VROOOOM(),ZOOOM:()=>{tone(120,.9,{to:520,type:'sawtooth',vol:.12})},
+ CHOO:()=>[0,.4].forEach(at=>{noise(.3,{at,f:1800,vol:.25});tone(523,.3,{at,type:'triangle',vol:.12});tone(659,.3,{at,type:'triangle',vol:.1})}),
+ TOOT:()=>[0,.32].forEach(at=>{tone(440,.26,{at,type:'triangle',vol:.2});tone(554,.26,{at,type:'triangle',vol:.14})}),
+ PUFF:()=>[0,.3].forEach(at=>noise(.22,{at,f:700,vol:.3})),
+ TING:()=>{tone(1760,.6,{vol:.15});tone(2640,.4,{vol:.06})},
+ PUTT:()=>{for(let i=0;i<6;i++)tone(70,.07,{at:i*.11,type:'square',vol:.12})},
+ RIIIP:()=>{noise(.45,{type:'highpass',f:1500,to:5000,vol:.35})},SCRAAPE:()=>{tone(180,.7,{type:'sawtooth',vol:.08,vib:30});noise(.7,{type:'bandpass',f:900,vol:.2})},
+ SCREEECH:()=>{tone(1400,.7,{to:900,type:'sawtooth',vol:.06,vib:12})},
+ CLIP:()=>[0,.2,.4,.6].forEach((at,i)=>tone(i%2?600:800,.06,{at,type:'triangle',vol:.3})),
+ WOBBLE:()=>{tone(300,.8,{type:'triangle',vol:.2,vib:7})},BOING:()=>{tone(160,.5,{to:520,vol:.25,vib:14})},
+ LA:()=>[523,587,659].forEach((f,i)=>tone(f,.25,{at:i*.25,type:'triangle',vol:.18})),
+ SQUISH:()=>{noise(.35,{f:500,vol:.4});tone(160,.3,{to:70,vol:.2})},
+ CREAK:()=>{tone(110,.8,{to:150,type:'sawtooth',vol:.08,vib:9})},
+ SNATCH:()=>{noise(.25,{type:'bandpass',f:800,to:3000,vol:.35});tone(900,.1,{at:.22,to:200,vol:.25})},
+ CHOP:()=>{for(let i=0;i<6;i++)noise(.08,{at:i*.12,f:350,vol:.45})},
+ HA:()=>[0,.22,.44].forEach(at=>tone(420,.16,{at,to:340,type:'triangle',vol:.2,vib:20})),
+ TWANG:()=>{tone(196,.7,{to:150,type:'sawtooth',vol:.12,vib:6})},
+ POP:()=>{tone(900,.08,{to:120,vol:.35});noise(.05,{f:3000,vol:.3})},
+ ZZZ:()=>[0,.6].forEach(at=>tone(90,.5,{at,to:70,type:'sawtooth',vol:.06,vib:25})),
+ FLAP:()=>[0,.18,.36].forEach(at=>noise(.12,{at,f:900,vol:.3}))};
+/* 'GLUG GLUG!' -> GLUG; 'CHOO CHOO!' -> CHOO; unknown words fall back to BOING */
+const sfx=w=>{if(muted||!w)return;const k=w.toUpperCase().replace(/[^A-Z ]/g,'').trim().split(' ')[0];try{(SFX[k]||SFX[k.replace(/(.)\1+/g,'$1$1')]||SFX.BOING)()}catch(e){}};
+const STING={
+ right:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,{at:i*.11,type:'triangle',vol:.18})),
+ close:()=>{tone(392,.35,{type:'triangle',vol:.16});tone(330,.5,{at:.32,type:'triangle',vol:.16})},
+ silly:()=>{tone(1200,.7,{to:250,vol:.18});tone(160,.45,{at:.7,to:420,vol:.2,vib:14})}};
+const sting=k=>{if(!muted)try{STING[k]&&STING[k]()}catch(e){}};
+
+/* ---------- pieces ---------- */
+const panel=(p,cls='',extra='')=>{const [bg,a,c,s,b]=p;return `<div class="panel ${cls}" style="background:${BG[bg]||BG.road}"><div class="cap">${c}</div>${s?`<div class="sfx">${s}</div>`:''}<div class="act">${art(a)}</div>${b?`<div class="bub">${b}</div>`:''}${extra}</div>`};
+const card=(k,label,pic,used)=>`<button class="card${used?' used':''}" data-pick="${k}" ${used?'disabled':''}><span class="vic">${art(pic)}</span><span class="vn">${label}</span></button>`;
+const hint='<p class="hint">Hold your hand on a card for 1 second, or click it.</p>';
+const sc=()=>LV[S.L].sc[S.i];
+/* there is progress to go back to: past the very start, and the game not finished */
+const resumable=()=>!S.done&&(S.L>0||S.i>0||S.b>0);
+const render=(h,keepVoice)=>{hush(keepVoice);app.innerHTML=h;window.scrollTo(0,0)};
+
+/* ---------- screens ---------- */
+function title(){S.mode='title';
+ render(`${panel(['title','👦🚲 ✈️ 🚢 👧','Help your friends pick the right ride!','','Get me there!'],'big')}
+ <p class="lead center">Every trip is a little story. Pick one of three rides and see what happens. Some rides are right, some are close, and some are very, very silly.</p>
+ <div class="how"><div><b>Listen</b>Hear the story of each trip.</div><div><b>Pick</b>Hold your hand on a ride for 1 second, or click it.</div><div><b>Watch</b>See the comic and learn: land, water or air?</div></div>
+ <p class="center"><button class="btn" data-pick="play">${resumable()?'Keep playing':'Play'}</button></p>`);}
+
+function levelIntro(){S.mode='intro';const l=LV[S.L];
+ render(`${panel(['title',l.a,'Level '+(S.L+1)+' of 3','',l.name],'big')}
+ <h2 class="q">Level ${S.L+1}: ${l.name}</h2><p class="lead center">${l.tip} 4 trips, then a bonus round.</p>
+ <p class="center"><button class="btn" data-pick="go">Let's go!</button></p>`);}
+
+function scene(fresh){S.mode='scene';const s=sc();see('s'+S.L+'-'+S.i);
+ if(fresh){S.used=[];S.order=shuffle(Object.keys(s.o))}
+ render(`<div class="row"><span class="tag">${S.rp?'Replay · ':''}Level ${S.L+1} · Trip ${S.i+1}${S.rp?'':' of 4'}</span><button class="mini" data-pick="hear">🔊 Hear again</button></div>
+ ${panel([s.bg,s.a,s.t],'',`<div class="chip">${s.chip}</div>`)}
+ <h2 class="q">${s.q}</h2>
+ <div class="opts">${S.order.map(k=>card(k,V[k][0],V[k][1],S.used.includes(k))).join('')}</div>${hint}`,true);
+ if(fresh||S.hear)say(s.t+' '+s.q,true);S.hear=false;}
+
+/* 3-panel comic, then a verdict box with one button */
+/* voiced: trip outcomes are read aloud and each panel appears as its words start; otherwise panels pop in 1 second apart */
+function comic(tag,ps,kind,head,text,pick,label,stampG,voiced){S.mode='out';S.kind=kind;const h=head.replace(' ⭐','');S.ver=h+(/[.!?]$/.test(h)?' ':'. ')+text;
+ const stamp=stampG?`<div class="stamp ${stampG} hid" id="stamp">${GROUP[stampG][0]}</div>`:'';
+ render(`<div class="row"><span class="tag">${tag}</span></div>
+ <div class="strip">${ps.map((p,i)=>panel(p,i===2?'hid has-stamp':'hid',i===2?stamp:'')).join('')}</div>
+ <div class="verdict ${kind} hid" id="ver"><div><b>${head}</b><p>${text}</p></div><button class="btn" data-pick="${pick}">${label}</button></div>`,voiced);
+ const panels=[...app.querySelectorAll('.strip .panel')];let shown=-1;
+ const step=i=>{while(shown<i){shown++;if(shown<panels.length){const el=panels[shown];el.classList.remove('hid');el.classList.add('pop');sfx(ps[shown][3])}else showVerdict()}};
+ const timed=()=>{for(let i=shown+1;i<=panels.length;i++)T(()=>step(i),(i-shown-1)*1000+(shown<0?0:1000))};
+ const lines=[...ps.map(p=>p[2]),S.ver];
+ step(0);
+ if(voiced&&narrate(lines,i=>step(i),timed)){T(()=>{if(shown<1)timed()},4000)}else timed();}
+
+function showVerdict(){app.querySelectorAll('.strip .panel.hid').forEach(e=>e.classList.remove('hid'));
+ const st=document.getElementById('stamp'),v=document.getElementById('ver');
+ if(!v||!v.classList.contains('hid'))return;
+ if(st){st.classList.remove('hid');st.classList.add('pop')}
+ v.classList.remove('hid');v.classList.add('pop');sting(S.kind);
+ if(S.trophy)T(showTrophy,700);}
+
+/* trophy pop-up when a star total crosses a tier */
+const pop=document.getElementById('pop');
+function showTrophy(){const t=S.trophy;S.trophy=null;if(!t)return;
+ pop.innerHTML=`<div class="popbox pop"><div class="tro">${t[2]}</div><b>New trophy!</b><p class="tn">${t[1]}</p><p>You collected ${t[0]} stars.</p><button class="btn" data-pick="closepop">Yay!</button></div>`;
+ pop.style.display='grid'}
+
+function outcome(k){const s=sc(),[kind,fb,ps]=s.o[k],g=V[k][2],star=kind==='right'&&!S.used.length&&earn('s'+S.L+'-'+S.i),n=V[k][0].toLowerCase();
+ if(kind!=='right')S.used.push(k);
+ comic(`${s.who} goes by ${n}`,ps,kind,VERDICT[kind][0]+(star?' ⭐':''),`${fb} ${an(n)} moves ${where(k)}.`,kind==='right'?(S.rp?'rpdone':'next'):'retry',kind==='right'&&S.rp?'Back to star book':VERDICT[kind][1],g,true);}
+
+function bonus(fresh){S.mode='bonus';const k=LV[S.L].bonus[S.b];see('b'+S.L+'-'+S.b);
+ render(`<div class="row"><span class="tag">${S.rp?'Replay · Level '+(S.L+1)+' bonus':'Bonus round · '+(S.b+1)+' of 3'}</span><button class="mini" data-pick="hear">🔊 Hear again</button></div>
+ ${panel(['plain',V[k][1],'Where does it move?','',V[k][0]+'!'],'big')}
+ <h2 class="q">Where does the ${V[k][0].toLowerCase()} move?</h2>
+ <div class="opts">${Object.keys(GROUP).map(g=>card('g-'+g,GROUP[g][0],GROUP[g][2],S.used.includes('g-'+g))).join('')}</div>${hint}`,true);
+ if(fresh||S.hear)say('Where does the '+V[k][0]+' move? On land, on water, or in the air?',true);S.hear=false;}
+
+function bonusPick(g){const k=LV[S.L].bonus[S.b],ok=V[k][2]===g,first=!S.used.length;
+ if(!ok){S.used.push('g-'+g);const n=V[k][0].toLowerCase();
+  comic(`The ${n} goes ${GROUP[g][1]}?`,BW[k][g],'silly','OOPS!',`${an(n)} does not move ${GROUP[g][1]}. Try again!`,'bretry','Try again',null,true);return}
+ const star=first&&earn('b'+S.L+'-'+S.b);
+ const n=V[k][0].toLowerCase();
+ comic(`The ${n} goes ${where(k)}!`,BR[k],'right','YES!'+(star?' ⭐':''),`${an(n)} moves ${where(k)}.`,S.rp?'rpdone':'bnext',S.rp?'Back to star book':'Next',g,true);}
+
+const lvStars=L=>Object.keys(S.got).filter(k=>k.slice(1,2)==L).length;
+const nextTrophy=()=>{const t=TROPHY.find(([n])=>total()<n);return t?`${t[0]-total()} more stars for the ${t[1]} trophy ${t[2]}`:'You have every trophy!'};
+
+function levelEnd(){S.mode='end';const last=S.L===2,n=lvStars(S.L);
+ render(`${panel(['party','🏆','Level '+(S.L+1)+' done!','HOORAY!',LV[S.L].name],'big')}
+ <p class="stars center">${'⭐'.repeat(n)}${'☆'.repeat(7-n)}</p><p class="lead center">${n} of 7 stars in this level. ${total()} of 21 stars in your star book.<br>${nextTrophy()}</p>
+ <p class="center"><button class="mini" data-pick="book">📖 Star book</button> <button class="btn" data-pick="${last?'finish':'nextlvl'}">${last?'Finish':'Next level'}</button></p>`);}
+
+function finish(){S.mode='fin';S.done=true;const won=TROPHY.filter(([n])=>total()>=n);
+ render(`${panel(['title',won.length?won.map(t=>t[2]).join(''):'🚲🚆🚢✈️','You finished the game!','WOW!',total()+' of 21 stars'],'big')}
+ <h2 class="q">What did we learn?</h2>
+ <div class="rules"><div>🚶🚲 Short trip? Walk or cycle.</div><div>🚌🚆 Long trip on land? Bus or train.</div><div>🚢⛴️ Across the sea? Ship or ferry.</div><div>✈️ Very far, very fast? Aeroplane.</div>
+ <div><span class="land">LAND</span>: wheels on roads and rails.</div><div><span class="water">WATER</span>: floats on or dives under water. <span class="air">AIR</span>: flies in the sky.</div></div>
+ <p class="center"><button class="mini" data-pick="book">📖 Star book</button> <button class="btn" data-pick="again">Play again</button></p>`);}
+
+/* ---------- star book: every trip and bonus question, plus the trophy shelf ---------- */
+function book(keepBack){if(S.mode!=='book'&&!keepBack)S.back={html:app.innerHTML,mode:S.mode};S.mode='book';
+ const row=(who,sub,key)=>{const got=S.got[key],open=got||S.seen[key];
+  return open?`<button class="bk${got?' got':''}" data-pick="rp:${key}"><span class="bs">${got?'⭐':'☆'}</span><span class="bt"><b>${who}</b><small>${sub}</small></span><span class="rp">▶ Play</span></button>`
+   :`<div class="bk locked"><span class="bs">🔒</span><span class="bt"><b>${who}</b><small>Not played yet</small></span></div>`};
+ render(`<div class="row"><span class="tag">📖 Star book · ${total()} of 21 stars</span><button class="btn" data-pick="back">Back to game</button></div>
+ <h2 class="q">My trophies</h2>
+ <div class="shelf">${TROPHY.map(([n,name,e])=>`<div class="tr${total()>=n?' won':''}"><span class="te">${e}</span><b>${name}</b><small>${total()>=n?'Unlocked!':n+' stars needed'}</small></div>`).join('')}</div>
+ <p class="lead center">${nextTrophy()}</p>
+ <h2 class="q">My stars</h2>
+ <div class="books">${LV.map((l,L)=>`<div class="lvb"><h3>Level ${L+1}: ${l.name}<span>${lvStars(L)} / 7</span></h3>
+  ${l.sc.map((s,i)=>row(s.who,s.chip,'s'+L+'-'+i)).join('')}
+  ${l.bonus.map((k,b)=>row('Bonus: '+V[k][0],'Where does it move?','b'+L+'-'+b)).join('')}</div>`).join('')}</div>
+ <p class="hint">Tap a trip you have played to play it again. Get it right on your first try to win its star.</p>`);}
+
+/* replay one played trip ('s1-2') or bonus question ('b0-1') from the star book; the game's own place is kept and restored */
+function replay(key){const L=+key[1],n=+key.slice(3);if(!S.rp)S.rp={back:S.back,saved:{L:S.L,i:S.i,b:S.b,used:S.used,order:S.order}};
+ S.L=L;S.used=[];if(key[0]==='s'){S.i=n;scene(true)}else{S.b=n;bonus(true)}}
+
+/* ---------- input: one handler for clicks and hand-holds ---------- */
+const H={
+ play:()=>{if(!resumable()){S.L=0;S.i=0;S.b=0;S.done=false;return levelIntro()}
+  if(S.i<4)return scene(true);S.used=[];if(S.b<3)return bonus(true);levelEnd()},
+ go:()=>scene(true),
+ hear:()=>{S.hear=true;S.mode==='bonus'?bonus(false):scene(false)},
+ skip:()=>{hush();showVerdict()},
+ bretry:()=>bonus(),
+ retry:()=>scene(false),
+ next:()=>{S.i++;if(S.i<4)scene(true);else{S.b=0;S.used=[];bonus(true)}if(S.trophy)showTrophy()},
+ bnext:()=>{S.b++;S.used=[];if(S.b<3)bonus(true);else levelEnd();if(S.trophy)showTrophy()},
+ nextlvl:()=>{S.L++;S.i=0;S.b=0;levelIntro()},
+ finish:()=>finish(),
+ again:()=>{S.L=0;S.i=0;S.b=0;S.done=false;levelIntro()},
+ mute:()=>{muted=!muted;const m=document.getElementById('mute');m.textContent=muted?'🔇 Sound off':'🔊 Sound on';
+  if(muted)hush()},
+ book:()=>book(),
+ rpdone:()=>{const r=S.rp;S.rp=null;Object.assign(S,r.saved);S.back=r.back;book(true);if(S.trophy)showTrophy()},
+ back:()=>{hush();const b=S.back;if(!b)return title();app.innerHTML=b.html;S.mode=b.mode;app.querySelectorAll('.hid,.pop').forEach(e=>e.classList.remove('hid','pop'));S.back=null;if(S.trophy)showTrophy()},
+ closepop:()=>{pop.style.display='none';pop.innerHTML=''},
+ cam:()=>handToggle()
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b||b.disabled)return;const k=b.dataset.pick;
+ if(H[k])return H[k]();
+ if(k.startsWith('rp:'))return replay(k.slice(3));
+ if(k.startsWith('g-'))return bonusPick(k.slice(2));
+ if(S.mode==='scene'&&V[k])outcome(k);});
+
+/* ---------- hand control: webcam + hand tracking, hold 1 second to pick ---------- */
+const hand=document.getElementById('hand'),cv=document.getElementById('cv'),toast=document.getElementById('toast');
+let handOn=false,lm=null,stream=null,hx=0,hy=0,cur=null,t0=0;
+const note=(t,ms=5000)=>{toast.textContent=t;toast.style.display='block';clearTimeout(note.t);note.t=setTimeout(()=>toast.style.display='none',ms)};
+async function handToggle(){
+ const btn=document.getElementById('cam');
+ if(handOn){handOn=false;stream&&stream.getTracks().forEach(t=>t.stop());cv.style.display=hand.style.display='none';btn.classList.remove('on');btn.textContent='✋ Hand control';return}
+ try{
+  note('Starting the camera...');
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+  cv.srcObject=stream;await cv.play();cv.style.display='block';
+  if(!lm){note('Loading hand tracking...',20000);
+   const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+   const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+   lm=await m.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});}
+  handOn=true;btn.classList.add('on');btn.textContent='✋ Hand on';note('Show your hand. Hold it on a card for 1 second to pick it.');requestAnimationFrame(loop);
+ }catch(e){stream&&stream.getTracks().forEach(t=>t.stop());cv.style.display='none';note('The camera is not available here. Click the cards with the mouse instead.',6000)}}
+let lastT=-1;
+function loop(now){if(!handOn)return;
+ if(cv.currentTime!==lastT){lastT=cv.currentTime;let r=null;try{r=lm.detectForVideo(cv,now)}catch(e){}
+  const p=r&&r.landmarks&&r.landmarks[0]&&r.landmarks[0][9];
+  if(p){const x=Math.min(1,Math.max(0,((1-p.x)-.15)/.7))*innerWidth,y=Math.min(1,Math.max(0,(p.y-.15)/.7))*innerHeight;
+   hx+=(x-hx)*.45;hy+=(y-hy)*.45;hand.style.display='grid';hand.style.transform=`translate(${hx}px,${hy}px)`;
+   const el=document.elementFromPoint(hx,hy)?.closest('[data-pick]');
+   if(el!==cur){cur&&cur.classList.remove('hov');cur=el;t0=now;el&&el.classList.add('hov')}
+   const pr=el&&!el.disabled?Math.max(0,(now-t0)/1000):0;hand.style.setProperty('--p',Math.min(1,pr));
+   if(el&&!el.disabled&&pr>=1){el.classList.remove('hov');el.click();t0=now+1500}
+  }else{hand.style.display='none';cur&&cur.classList.remove('hov');cur=null}}
+ requestAnimationFrame(loop)}
+
+/* ---------- start, keeping progress across live updates ---------- */
+window.claude?.hot?.snapshot?.(()=>{const m=S.rp?S.rp.saved:S;return{L:m.L,i:m.i,b:m.b,done:!!S.done,got:S.got}});
+const start=d=>{if(d&&d.L!=null){S.L=Math.min(2,d.L|0);S.i=Math.min(4,d.i|0);S.b=Math.min(3,d.b|0);S.done=!!d.done;Object.assign(S.got,d.got||{})}setStars();title()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
