@@ -262,7 +262,7 @@ try{S.got=JSON.parse(localStorage.getItem('gmt-stars'))||{}}catch(e){}
 S.seen={};try{S.seen=JSON.parse(localStorage.getItem('gmt-seen'))||{}}catch(e){}
 /* remember each trip and bonus question once it has been shown, so the star book can replay it */
 const see=key=>{if(S.seen[key])return;S.seen[key]=1;try{localStorage.setItem('gmt-seen',JSON.stringify(S.seen))}catch(e){}};
-const TROPHY=[[5,'Bronze Traveller','🥉'],[10,'Silver Traveller','🥈'],[15,'Gold Traveller','🥇'],[21,'Travel Hero','🏆']];
+const TROPHY=[[5,'Bronze Traveller','🥉'],[10,'Silver Traveller','🥈'],[15,'Gold Traveller','🥇'],[21,'Diamond Traveller','💎']];
 const total=()=>Object.keys(S.got).length;
 /* a star is earned once per trip or bonus question; it stays in the star book */
 const earn=key=>{if(S.got[key])return false;const before=total();S.got[key]=1;try{localStorage.setItem('gmt-stars',JSON.stringify(S.got))}catch(e){}
