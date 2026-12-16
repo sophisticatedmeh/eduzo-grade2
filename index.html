@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ink:#111;--yel:#ffd23f;--red:#ee4035;--blue:#1f7fd1;--land:#c8691c;--water:#1f7fd1;--air:#0a9a9a;--ok:#3bb273}
+:root{color-scheme:light;--ink:#111;--yel:#ffd23f;--red:#ee4035;--blue:#1f7fd1;--land:#c8691c;--water:#1f7fd1;--air:#0a9a9a;--ok:#3bb273;--bg:#fff8e6;--go:#1f8f4e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:18px/1.4 "Comic Neue","Comic Sans MS",system-ui,sans-serif;font-weight:700;overflow-x:clip;
- background:radial-gradient(#00000022 1.6px,transparent 1.8px) 0 0/14px 14px,var(--yel)}
+ background:radial-gradient(#0000000d 1.4px,transparent 1.6px) 0 0/16px 16px,var(--bg)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px max(16px,3vw);background:var(--ink);color:#fff}
 h1{margin:0;font:400 clamp(30px,5vw,44px)/1 Bangers,Impact,sans-serif;letter-spacing:1.5px;color:var(--yel);text-shadow:3px 3px 0 var(--red)}
 .hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -63,6 +63,9 @@ header .mini{border-color:#fff;box-shadow:none;background:transparent;color:#fff
 .lead{font-size:20px;max-width:60ch;margin:16px auto}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
 .how div{background:#fff;border:4px solid var(--ink);padding:12px;font-size:17px}
+/* the three how-to cards pop in one after another */
+.how div{animation:pop .4s ease-out both}.how div:nth-child(1){animation-delay:.3s}.how div:nth-child(2){animation-delay:1s}.how div:nth-child(3){animation-delay:1.7s}
+.btn.go{background:var(--go);font-size:34px;padding:10px 40px}
 .how b{display:block;font:400 26px/1 Bangers,Impact,sans-serif;color:var(--red)}
 .stars{font-size:clamp(28px,5vw,44px);letter-spacing:4px;margin:14px 0}
 .rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0;text-align:left}
@@ -101,7 +104,7 @@ button.bk:hover,button.bk.hov{background:#fff7c2}
 .bk.locked{opacity:.45}
 @media(max-width:900px){.books{grid-template-columns:1fr}}
 @media(max-width:700px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{grid-template-columns:1fr}.how,.rules{grid-template-columns:1fr}.card{min-height:130px}.panel{min-height:200px}}
-@media(prefers-reduced-motion:reduce){.pop{animation:none}.btn:hover,.card:hover,.card.hov{transform:none}}
+@media(prefers-reduced-motion:reduce){.pop,.how div{animation:none}.btn:hover,.card:hover,.card.hov{transform:none}}
 </style>
 </head>
 <body>
@@ -371,9 +374,8 @@ const render=(h,keepVoice)=>{hush(keepVoice);app.innerHTML=h;window.scrollTo(0,0
 /* ---------- screens ---------- */
 function title(){S.mode='title';
  render(`${panel(['title','👦🚲 ✈️ 🚢 👧','Help your friends pick the right ride!','','Get me there!'],'big')}
- <p class="lead center">Every trip is a little story. Pick one of three rides and see what happens. Some rides are right, some are close, and some are very, very silly.</p>
  <div class="how"><div><b>Listen</b>Hear the story of each trip.</div><div><b>Pick</b>Move your hand onto a ride and close it to pick, or click it.</div><div><b>Watch</b>See the comic and learn: land, water or air?</div></div>
- <p class="center"><button class="btn" data-pick="play">${resumable()?'Keep playing':'Play'}</button></p>`);}
+ <p class="center"><button class="btn go" data-pick="play">▶ ${resumable()?'Keep playing':'Play'}</button></p>`);}
 
 function levelIntro(){S.mode='intro';const l=LV[S.L];
  render(`${panel(['title',l.a,'Level '+(S.L+1)+' of 3','',l.name],'big')}
